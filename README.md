@@ -7,9 +7,10 @@ Bobot kriteria dihitung dengan AHP, peringkatnya dengan TOPSIS, dan cuacanya dar
 
 ## Yang bisa dilakukan pengguna
 
-- Mengisi kota asal dari daftar atau dari lokasi perangkat (lokasi tidak dikirim ke mana pun).
+- Mengisi kota asal dari daftar atau dari lokasi perangkat (aplikasi tidak menyimpan atau mengirim koordinatnya).
 - Memilih profil, atau menggeser prioritas sendiri. Bobot AHP dikali 0 sampai 3 per kelompok kriteria, lalu dinormalkan ulang.
 - Menekan titik di peta atau nama daerah untuk melihat cuaca harian, tempat wisata, dan kedekatannya dengan kondisi ideal.
+- Menjelajahi peta yang bisa di-zoom, mengaktifkan GPS untuk melihat daerah terbaik di sekitarnya, dan membuka rute ke tempat wisata di Google Maps.
 - Membandingkan 2 sampai 3 daerah, membagikan hasil lewat link, dan mengunduh perhitungan sebagai CSV.
 
 ## Isi repositori
@@ -17,6 +18,7 @@ Bobot kriteria dihitung dengan AHP, peringkatnya dengan TOPSIS, dan cuacanya dar
 | Berkas | Isi |
 |---|---|
 | `js/spk.js` | Perhitungan AHP, profil bobot, penyaringan anggaran, TOPSIS |
+| `js/petabesar.js`, `js/leaflet/` | Halaman peta dan GPS, memakai [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2) dan gambar peta OpenStreetMap |
 | `js/app.js`, `js/peta.js`, `css/gaya.css` | Tampilan dan animasi |
 | `data/kota.json` | 514 daerah: koordinat, biaya, jumlah atraksi, rating |
 | `data/cuaca.json` | Prakiraan BMKG terakhir, diperbarui otomatis dua kali sehari |

@@ -291,7 +291,8 @@ def main():
         sumber=dict(wilayah="Kepmendagri 300.2.2-2430/2025 via github.com/cahyadsn/wilayah",
                     atraksi=f"Overture Maps Places, rilis {RILIS[:10]}", atraksi_tanggal=RILIS[:10],
                     biaya=sbm["sumber"], biaya_tanggal=sbm["ditetapkan"])))
-    tulis("atraksi.json", {k: [c[1] for c in v[:8]] for k, v in atraksi.items() if v})
+    # [nama, lintang, bujur], paling banyak 30 tempat per daerah agar berkas tetap ringan
+    tulis("atraksi.json", {k: [[c[1], round(c[4], 5), round(c[3], 5)] for c in v[:30]] for k, v in atraksi.items() if v})
     garis = []
     for p in sorted(provinsi):
         g = shapely.union_all([k["_geo"] for k in kota if k["kode"][:2] == p and k["_geo"] is not None])

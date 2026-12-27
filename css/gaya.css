@@ -130,6 +130,17 @@ dialog[open] { animation: geser .45s var(--lembut); } dialog::backdrop { backgro
 .ada-baki .bawah { padding-bottom: 7rem; } .tombol:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .pesan { position: fixed; z-index: 30; left: 50%; bottom: 6rem; translate: -50% 20px; background: #fff; color: var(--tinta); border: 1px solid var(--garis); padding: .7rem 1.1rem; border-radius: 12px; box-shadow: 0 10px 30px #0003; opacity: 0; pointer-events: none; transition: opacity .25s, translate .25s; width: max-content; max-width: calc(100% - 2rem); } .pesan.ada { opacity: 1; translate: -50% 0; }
 
+/* Halaman peta */
+.jelajah { display: grid; grid-template-columns: 340px 1fr; height: calc(100dvh - 62px); min-height: 520px; } .layar-peta .bawah { display: none; }
+.panel { padding: 1.4rem; display: grid; gap: 1rem; align-content: start; overflow-y: auto; background: var(--kartu); } .panel h1 { font-size: 1.8rem; }
+.legenda.gelap { color: var(--redup); margin: 0; } #kanvas-peta { z-index: 0; background: #cfe0e2; font: inherit; }
+.dekat { list-style: none; padding: 0; margin: .6rem 0 0; } .dekat button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .8rem; text-align: left; background: none; border: 0; border-top: 1px solid var(--garis); padding: .7rem .2rem; cursor: pointer; transition: background .2s; } .dekat button:hover { background: var(--dasar); } .dekat small { display: block; color: var(--redup); } .dekat strong { font-variant-numeric: tabular-nums; color: var(--teduh); }
+/* 0,5px lebih lebar agar tidak ada celah garis pada zoom pecahan */
+.leaflet-container img.leaflet-tile { width: 256.5px !important; height: 256.5px !important; mix-blend-mode: normal; }
+.pin i { display: block; width: 22px; height: 22px; margin: 2px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--bata); border: 3px solid #fff; box-shadow: 0 2px 6px #0006; animation: jatuh .45s var(--lembut) backwards; } @keyframes jatuh { from { translate: 0 -24px; opacity: 0; } }
+.aku i { position: relative; display: block; width: 22px; height: 22px; border-radius: 50%; background: #2d7dff; border: 4px solid #fff; box-shadow: 0 1px 6px #0007; } .aku i::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; background: #2d7dff66; animation: denyut 2s ease-out infinite; } @keyframes denyut { to { scale: 2.8; opacity: 0; } }
+.leaflet-container .leaflet-popup-content { font: 400 .95rem/1.45 var(--teks); margin: .9rem 1rem; } .aksi-popup { display: flex; gap: 1rem; margin-top: .5rem; } .aksi-popup button, .leaflet-container .aksi-popup a { all: unset; cursor: pointer; color: var(--teduh); font-weight: 600; text-decoration: underline; padding: .3rem 0; } .aksi-popup :focus-visible { outline: 3px solid var(--surya); }
+
 /* Bobot & data */
 .dua { display: grid; grid-template-columns: 1.6fr 1fr; gap: 1.2rem; margin-top: 1.5rem; align-items: start; }
 .kotak { background: var(--kartu); border-radius: 18px; padding: 1.4rem; } .kotak > h2 { font-size: 1.3rem; margin-bottom: .9rem; }
@@ -153,9 +164,10 @@ dialog[open] { animation: geser .45s var(--lembut); } dialog::backdrop { backgro
   .pembuka .wadah, .dua, .juara, .atur { grid-template-columns: minmax(0, 1fr); }
   .langkah { grid-template-columns: 1fr; gap: 1.4rem; }
 }
+@media (max-width: 800px) { .jelajah { grid-template-columns: 1fr; height: auto; } #kanvas-peta { height: 68dvh; order: -1; } }
 @media (max-width: 640px) {
   .wadah { width: calc(100% - 2rem); }
-  .atas { padding: .55rem 1rem; gap: .4rem; } .merek span { display: none; } nav a { padding: .5rem .7rem; font-size: .95rem; }
+  .atas { padding: .55rem 1rem; gap: .4rem; } .merek span { display: none; } nav { gap: 0; } nav a { padding: .55rem .55rem; font-size: .92rem; }
   .formulir { padding: 1.1rem; }
   .juara article:first-child h3 { font-size: 1.55rem; } .juara article:first-child .skor { font-size: 2.1rem; }
   .alat .kanan, .alat .kanan > * { width: 100%; } .alat input { width: 100%; }

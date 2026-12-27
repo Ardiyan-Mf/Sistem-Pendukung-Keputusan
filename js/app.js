@@ -1,4 +1,5 @@
 import * as spk from './spk.js';
+import { halamanPeta, hentikanGps } from './petabesar.js';
 import { buatPeta, gradien, SKALA_SKOR, SKALA_SUHU, warna } from './peta.js';
 
 const isi = document.getElementById('isi');
@@ -359,7 +360,7 @@ dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.cl
 
 function bukaDetail(kode) {
   const k = perKode[kode];
-  const a = location.hash.startsWith('#/hasil') ? hasilTerakhir?.urut.find((x) => x.kota.kode === kode) : null;
+  const a = /^#\/(hasil|peta)/.test(location.hash) ? hasilTerakhir?.urut.find((x) => x.kota.kode === kode) : null;
   const hari = tanggalAda.map((t) => [t, db.cuaca[kode]?.[t]]).filter(([, h]) => h);
   const posisi = a && spk.KRITERIA.map((kr, j) => {
     const rentang = Math.abs(hasilTerakhir.positif[j] - hasilTerakhir.negatif[j]);
@@ -371,9 +372,9 @@ function bukaDetail(kode) {
     <h3>Cuaca per hari</h3><div class="hari">${hari.map(([t, h]) => { const [ikon, nama] = CUACA(h.kode); return `<div><b>${tgl(t, { weekday: 'short', day: 'numeric', month: 'short' })}</b><span class="ikon" aria-hidden="true">${ikon}</span><span>${nama}</span><strong>${des(h.t)} °C</strong><small>Hujan ${h.pct}% waktu</small><small>Lembap ${des(h.hu, 0)}%</small><small>Angin ${des(h.ws)} km/jam</small></div>`; }).join('') || '<p>Prakiraan belum tersedia.</p>'}</div>
     ${posisi ? `<h3>Seberapa dekat ke kondisi ideal</h3><div class="ideal">${posisi.map(([kr, p], i) => `<span>${kr.nama}</span><div class="rel"><i style="--p:${p};--i:${i * 2}"></i></div><b>${des(p * 100, 0)}%</b>`).join('')}</div>
       <p class="kecil">100% berarti terbaik di antara daerah yang dibandingkan. Suhu ${a.x[0]} dari 5, skor hujan ${des(a.x[1], 2)}, D⁺ ${des(a.dPlus, 5)}, D⁻ ${des(a.dMin, 5)}.</p>` : ''}
-    <h3>Tempat wisata yang terdata: ${k.atraksi ?? 'belum ada data'}</h3>${db.contoh[kode] ? `<ul class="tempat">${db.contoh[kode].map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    <h3>Tempat wisata yang terdata: ${k.atraksi ?? 'belum ada data'}</h3>${db.contoh[kode] ? `<ul class="tempat">${db.contoh[kode].slice(0, 8).map(([n]) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
     <p class="kecil">Patokan biaya menginap ${rp(k.biaya)} per malam. Titik cuaca BMKG: ${esc(db.titik[kode] ?? k.desa)}.</p>
-    <div class="aksi"><a class="tombol" href="${peta}" target="_blank" rel="noopener">Cari wisata di Google Maps</a>${a ? tombolBanding(k) : `<button class="tombol garis" data-asal="${kode}">Jadikan kota asal</button>`}</div>`);
+    <div class="aksi"><a class="tombol" href="#/peta?daerah=${kode}">Lihat di peta</a><a class="tombol garis" href="${peta}" target="_blank" rel="noopener">Google Maps</a>${a ? tombolBanding(k) : !$('#asal') ? '' : `<button class="tombol garis" data-asal="${kode}">Jadikan kota asal</button>`}</div>`);
 }
 
 function ubahBanding(kode) {
@@ -468,7 +469,15 @@ function data() {
 }
 
 // ---------- navigasi ----------
-const HALAMAN = { beranda: [beranda, 'SPK Kota Liburan'], hasil: [hasil, 'Hasil rekomendasi'], bobot: [bobot, 'Bobot kriteria'], data: [data, 'Sumber data'] };
+function peta() {
+  const r = tanggalAda.length ? hitungHasil() : null;
+  hasilTerakhir = r && !r.kurang ? r : null;
+  const fokus = new URLSearchParams(location.hash.split('?')[1] ?? '').get('daerah');
+  halamanPeta({ isi, db, hasil: hasilTerakhir, tanggal: cari.tanggal, fokus, alat: { esc, des, tgl, kabar,
+    pakaiAsal: (kode) => { cari.asal = kode; simpanCari(); kabar(`Kota asal: ${perKode[kode].nama}. Peringkat dihitung ulang.`); rute(false); } } })
+    .catch((e) => { console.error(e); kabar('Peta gagal dimuat. Muat ulang halaman.'); });
+}
+const HALAMAN = { beranda: [beranda, 'SPK Kota Liburan'], hasil: [hasil, 'Hasil rekomendasi'], peta: [peta, 'Peta liburan'], bobot: [bobot, 'Bobot kriteria'], data: [data, 'Sumber data'] };
 function rute(fokus) {
   const nama = location.hash.replace(/^#\/?/, '').split('?')[0] || 'beranda';
   if (nama === 'isi') return;
@@ -476,7 +485,9 @@ function rute(fokus) {
   document.querySelectorAll('nav a').forEach((a) => (a.dataset.rute === nama ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.title = nama === 'beranda' ? judul : `${judul} · SPK Kota Liburan`;
   if (dialog.open) dialog.close();
-  if (location.hash.includes('?')) { bacaTautan(); rapikanCari(); }
+  if (nama !== 'peta') hentikanGps();
+  document.body.classList.toggle('layar-peta', nama === 'peta');
+  if (nama === 'hasil' && location.hash.includes('?')) { bacaTautan(); rapikanCari(); }
   const ganti = () => { buka(); segarkanBanding(); scrollTo({ top: 0, behavior: 'instant' }); if (fokus) isi.focus({ preventScroll: true }); };
   if (fokus && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(ganti);
   else ganti();
