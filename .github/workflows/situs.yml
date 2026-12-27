@@ -56,5 +56,18 @@ jobs:
           mkdir _site
           cp -r index.html css js data _site/
       - uses: actions/upload-pages-artifact@v3
+        with:
+          # Nama berbeda per percobaan supaya "Re-run jobs" tidak bentrok
+          name: github-pages-${{ github.run_attempt }}
+      # Kadang GitHub belum menemukan artefak yang baru diunggah, jadi dicoba dua kali.
       - id: pages
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: steps.pages.outcome == 'failure'
+        run: sleep 45
+      - if: steps.pages.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
