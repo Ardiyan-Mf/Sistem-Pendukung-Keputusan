@@ -102,6 +102,14 @@ test('Rating: nonaktif bila ada yang kosong, aktif bila semua terisi', () => {
   assert.ok(spk.rekomendasi({ ...dasar, kota: isi }).bobot[6] > 0);
 });
 
+test('Prioritas sendiri: nilai 1 sama dengan Seimbang, 0 mengabaikan, semua 0 ditolak', () => {
+  const p = (cuaca, biaya, atraksi, jarak) => spk.bobotProfil(bobot, spk.pengaliPrioritas({ cuaca, biaya, atraksi, jarak }));
+  assert.deepEqual(p(1, 1, 1, 1), spk.bobotProfil(bobot, 'seimbang'));
+  assert.deepEqual(p(1, 2, 1, 1), spk.bobotProfil(bobot, 'hemat'));
+  assert.equal(p(1, 1, 0, 1)[5], 0);
+  assert.throws(() => p(0, 0, 0, 0), RangeError);
+});
+
 test('Haversine Jakarta–Surabaya sekitar 660 km', () => {
   dekat(spk.haversine({ lat: -6.2, lng: 106.816 }, { lat: -7.25, lng: 112.75 }), 666, 10);
 });

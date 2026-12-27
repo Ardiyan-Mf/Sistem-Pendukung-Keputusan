@@ -18,7 +18,9 @@ const ANGGARAN = [0, 600000, 700000, 750000, 800000, 900000, 1000000, 1200000];
 const PER_HALAMAN = 25;
 
 let db; let perKode; let tanggalAda = []; let usang = false;
-const cari = { asal: '32.75', tanggal: '', durasi: 2, anggaran: 0, profil: 'seimbang', wilayah: '', wajibRating: false };
+const cari = { asal: '32.75', tanggal: '', durasi: 2, anggaran: 0, profil: 'seimbang', wilayah: '', wajibRating: false, prioritas: null };
+const MAKS_BANDING = 3;
+let banding = []; let hasilTerakhir = null;
 const provinsiKota = (k) => db.provinsi[k.provinsi];
 const dasarAhp = spk.ahp(spk.MATRIKS);
 
@@ -43,11 +45,38 @@ async function muat() {
   if (db.diambil) $('#waktu-cuaca').textContent = `Diambil ${waktuAmbil()}.`;
   const simpan = JSON.parse(localStorage.getItem('spk-cari') || 'null');
   if (simpan && perKode[simpan.asal]) Object.assign(cari, simpan);
+  bacaTautan();
+  rapikanCari();
+}
+
+function rapikanCari() {
+  if (location.hash.includes('?') && cari.tanggal && !tanggalAda.includes(cari.tanggal)) kabar('Tanggal di link sudah lewat, jadi dipakai tanggal yang tersedia.');
   if (!tanggalAda.includes(cari.tanggal)) cari.tanggal = tanggalAda[Math.min(1, tanggalAda.length - 1)] ?? '';
   cari.durasi = Math.max(1, Math.min(cari.durasi, durasiMaks(cari.tanggal)));
 }
 const waktuAmbil = () => `${new Date(db.diambil).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} WIB`;
 const durasiMaks = (t) => { let n = 0; while (tanggalAda.includes(spk.tambahHari(t, n))) n++; return n; };
+
+// Tautan hasil, misalnya #/hasil?asal=32.75&tanggal=2026-12-28&durasi=2&profil=hemat
+function bacaTautan() {
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  if (!perKode[q.get('asal')]) return;
+  const w = q.get('wilayah') ?? '';
+  Object.assign(cari, { asal: q.get('asal'), tanggal: q.get('tanggal') ?? '', durasi: +q.get('durasi') || 1, anggaran: +q.get('anggaran') || 0,
+    wilayah: PULAU[w] || db.provinsi[w] ? w : '', profil: spk.PROFIL[q.get('profil')] ? q.get('profil') : 'seimbang', prioritas: null, wajibRating: q.get('rating') === '1' });
+  const p = (q.get('prioritas') ?? '').split('_').map(Number);
+  const kunci = Object.keys(spk.KELOMPOK);
+  if (p.length === kunci.length && p.every((v) => v >= 0 && v <= spk.PRIORITAS_MAKS) && p.some(Boolean)) cari.prioritas = Object.fromEntries(kunci.map((k, i) => [k, p[i]]));
+}
+function buatTautan() {
+  const q = new URLSearchParams({ asal: cari.asal, tanggal: cari.tanggal, durasi: cari.durasi, profil: cari.profil });
+  if (cari.anggaran) q.set('anggaran', cari.anggaran);
+  if (cari.wilayah) q.set('wilayah', cari.wilayah);
+  if (cari.wajibRating) q.set('rating', 1);
+  if (cari.prioritas) q.set('prioritas', Object.values(cari.prioritas).join('_'));
+  return `${location.origin}${location.pathname}#/hasil?${q}`;
+}
+const bobotDipakai = () => (cari.prioritas ? spk.pengaliPrioritas(cari.prioritas) : cari.profil);
 
 function peringatanCuaca() {
   if (!tanggalAda.length) return '<p class="catatan bahaya" role="alert">Data cuaca BMKG belum tersedia, jadi peringkat belum bisa dihitung. Coba lagi setelah pembaruan berikutnya.</p>';
@@ -63,6 +92,7 @@ function pasangProfil(el, ubah) {
   el.addEventListener('change', (e) => {
     if (e.target.type !== 'radio') return;
     cari.profil = e.target.value;
+    cari.prioritas = null;
     $('.pilihan', el).style.setProperty('--ke', Object.keys(spk.PROFIL).indexOf(cari.profil));
     ubah();
   });
@@ -91,11 +121,12 @@ function beranda() {
       <h1>Pilih kota liburan dari cuaca yang akan datang</h1>
       <p>Sistem membandingkan 514 kabupaten/kota di Indonesia berdasarkan prakiraan BMKG, biaya menginap, jumlah atraksi, dan jarak dari kotamu.</p>
       <div><div class="peta"></div>
+      <p class="tip">Klik titik di peta untuk melihat cuaca dan tempat wisatanya.</p>
       <div class="legenda" ${tanggalAda.length ? '' : 'hidden'}><span>Lebih sejuk</span><i style="background:${gradien(SKALA_SUHU)}"></i><span>Lebih panas</span><span>· suhu rata-rata <span id="tgl-peta"></span></span></div></div>
     </div>
     <form class="formulir" novalidate>
       <h2 class="penuh">Rencanakan liburanmu</h2>
-      <div class="isian penuh"><label for="asal">Kota asal</label><select id="asal">${opsiKota}</select></div>
+      <div class="isian penuh"><label for="asal">Kota asal</label><select id="asal">${opsiKota}</select><button type="button" class="tautan" id="lokasi">Pakai lokasi saya</button><small id="s-lokasi" role="status"></small></div>
       <div class="isian"><label for="tanggal">Tanggal berangkat</label><input type="date" id="tanggal" min="${tanggalAda[0] ?? ''}" max="${tanggalAda.at(-1) ?? ''}" aria-describedby="s-tanggal"></div>
       <div class="isian"><label for="durasi">Durasi</label><select id="durasi"></select></div>
       <p class="salah penuh" id="s-tanggal" role="alert" hidden></p>
@@ -117,13 +148,24 @@ function beranda() {
   const form = $('form'); const f = (id) => $(`#${id}`, form); const salah = $('#s-tanggal');
   for (const id of ['asal', 'tanggal', 'anggaran', 'wilayah']) f(id).value = cari[id];
   if (f('rating')) f('rating').checked = cari.wajibRating;
-  const peta = buatPeta($('.peta'), db.garis, 'Peta 514 kabupaten/kota Indonesia');
+  const peta = buatPeta($('.peta'), db.garis, 'Peta 514 kabupaten/kota Indonesia', bukaDetail);
+  $('#lokasi').onclick = () => {
+    const status = $('#s-lokasi');
+    if (!navigator.geolocation) { status.textContent = 'Browser ini tidak mendukung lokasi. Pilih kota asal dari daftar.'; return; }
+    status.textContent = 'Mencari lokasi…';
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      const sini = { lat: coords.latitude, lng: coords.longitude };
+      const dekat = db.kota.reduce((a, b) => (spk.haversine(sini, b) < spk.haversine(sini, a) ? b : a));
+      f('asal').value = dekat.kode;
+      status.textContent = `Pusat daerah terdekat: ${dekat.nama}. Ubah kalau kurang tepat.`;
+    }, () => { status.textContent = 'Lokasi tidak bisa dibaca. Pilih kota asal dari daftar.'; }, { timeout: 10000 });
+  };
   const gambarPeta = () => {
     const t = tanggalAda.includes(f('tanggal').value) ? f('tanggal').value : tanggalAda[0];
     if (t) $('#tgl-peta').textContent = tgl(t);
     peta.atur(db.kota.map((k) => {
       const c = db.cuaca[k.kode]?.[t];
-      return { lat: k.lat, lng: k.lng, warna: c ? warna(SKALA_SUHU, (c.t - 18) / 12) : [120, 160, 165], teks: c ? `${k.nama}: ${des(c.t)} °C` : k.nama };
+      return { kode: k.kode, lat: k.lat, lng: k.lng, warna: c ? warna(SKALA_SUHU, (c.t - 18) / 12) : [120, 160, 165], teks: c ? `${k.nama}: ${des(c.t)} °C` : k.nama };
     }));
   };
   const isiDurasi = () => {
@@ -154,8 +196,8 @@ function beranda() {
 const simpanCari = () => localStorage.setItem('spk-cari', JSON.stringify(cari));
 
 // ---------- hasil ----------
-const hitungHasil = () => spk.rekomendasi({
-  ...cari, kota: db.kota, cuaca: db.cuaca, asal: perKode[cari.asal],
+const hitungHasil = (profil = bobotDipakai()) => spk.rekomendasi({
+  ...cari, profil, kota: db.kota, cuaca: db.cuaca, asal: perKode[cari.asal],
   wilayah: cari.wilayah ? PULAU[cari.wilayah] ?? [cari.wilayah] : null,
 });
 
@@ -186,7 +228,7 @@ function unduhCsv(r) {
   const teks = [kolom, ['', '', 'BOBOT', '', ...r.bobot, '', '', ''], ...baris].map((b) => b.map(sel).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([`\ufeff${teks}`], { type: 'text/csv' }));
-  a.download = `spk-${cari.tanggal}-${cari.profil}.csv`; a.click();
+  a.download = `spk-${cari.tanggal}-${cari.prioritas ? 'prioritas-sendiri' : cari.profil}.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
@@ -197,28 +239,64 @@ function hasil() {
   <section class="kepala"><div class="wadah">
     <div class="baris"><div><h1>Rekomendasi kota liburan</h1>
       <p class="ringkas">Dari ${esc(asal.nama)}${cari.tanggal ? `, ${tgl(cari.tanggal)}` : ''}, ${cari.durasi} hari. ${esc(namaWilayah)}, ${cari.anggaran ? `maksimal ${rp(cari.anggaran)} per malam` : 'tanpa batas anggaran'}.</p></div>
-      <a class="tombol garis" href="#/">Ubah pencarian</a></div>
-    ${pilihanProfil('profil-hasil')}<p class="ket"></p>
-    <div class="peta"></div><div class="legenda"><span>Skor rendah</span><i style="background:${gradien(SKALA_SKOR)}"></i><span>Skor tinggi</span></div>
+      <div class="aksi"><button class="tombol garis" id="bagikan">Bagikan hasil</button><a class="tombol garis" href="#/">Ubah pencarian</a></div></div>
+    <div class="atur"><div><h2>Pilih profil</h2>${pilihanProfil('profil-hasil')}<p class="ket" role="status"></p></div>
+      <div><h2>Atau atur prioritasmu</h2><div class="geser">${Object.entries(spk.KELOMPOK).map(([k, g]) =>
+    `<label><span>${g.nama}<output></output></span><input type="range" min="0" max="${spk.PRIORITAS_MAKS}" step="0.5" data-k="${k}"></label>`).join('')}</div></div></div>
+    <div class="peta"></div><p class="tip">Klik titik di peta untuk melihat detailnya.</p><div class="legenda"><span>Skor rendah</span><i style="background:${gradien(SKALA_SKOR)}"></i><span>Skor tinggi</span></div>
   </div></section>
   <section class="wadah" id="keluaran" style="padding-bottom:3rem"></section>`;
-  const peta = buatPeta($('.peta'), db.garis, 'Peta skor rekomendasi tiap kabupaten/kota');
-  const hitung = () => { $('.ket').textContent = spk.PROFIL[cari.profil].ket; keluaran(peta, asal); };
-  pasangProfil($('.kepala'), () => { simpanCari(); hitung(); });
-  hitung();
+  const peta = buatPeta($('.peta'), db.garis, 'Peta skor rekomendasi tiap kabupaten/kota', bukaDetail);
+  const geser = [...document.querySelectorAll('.geser input')];
+  const tampilkan = (langsung) => {
+    const nilai = cari.prioritas ? spk.pengaliPrioritas(cari.prioritas) : spk.PROFIL[cari.profil].pengali;
+    for (const g of geser) {
+      const v = nilai[spk.KELOMPOK[g.dataset.k].kriteria[0]];
+      g.value = v; g.style.setProperty('--isi', `${(v / spk.PRIORITAS_MAKS) * 100}%`);
+      const kata = v === 0 ? 'Abaikan' : v < 1 ? 'Kurang penting' : v === 1 ? 'Biasa' : v < 2.5 ? 'Penting' : 'Sangat penting';
+      $('output', g.parentElement).textContent = kata; g.setAttribute('aria-valuetext', kata);
+    }
+    $('.kepala .pilihan').classList.toggle('kosong', !!cari.prioritas);
+    if (cari.prioritas) document.querySelectorAll('.kepala [type=radio]').forEach((r) => { r.checked = false; });
+    $('.ket').textContent = cari.prioritas ? 'Memakai prioritasmu sendiri. Pilih profil untuk mengembalikannya.' : spk.PROFIL[cari.profil].ket;
+    keluaran(peta, asal, langsung);
+  };
+  pasangProfil($('.kepala'), () => { simpanCari(); tampilkan(false); });
+  let antre = 0;
+  $('.geser').addEventListener('input', () => {
+    const p = Object.fromEntries(geser.map((g) => [g.dataset.k, +g.value]));
+    if (!Object.values(p).some(Boolean)) { tampilkan(true); $('.ket').textContent = 'Minimal satu prioritas harus lebih dari nol.'; return; }
+    cari.prioritas = p; simpanCari();
+    cancelAnimationFrame(antre); antre = requestAnimationFrame(() => tampilkan(true));
+  });
+  $('#bagikan').onclick = async () => {
+    const url = buatTautan();
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: 'Rekomendasi kota liburan', url });
+      else { await navigator.clipboard.writeText(url); kabar('Link hasil sudah disalin.'); }
+    } catch (e) { if (e.name !== 'AbortError') kabar('Link tidak bisa disalin di browser ini.'); }
+  };
+  saringan = '';
+  tampilkan(false);
 }
+let saringan = '';
 
-function keluaran(peta, asal) {
+function keluaran(peta, asal, langsung) {
   const el = $('#keluaran');
   const r = tanggalAda.length ? hitungHasil() : null;
+  hasilTerakhir = r && !r.kurang ? r : null;
+  el.classList.toggle('langsung', !!langsung);
   if (!r || r.kurang) {
-    peta.atur(db.kota.map((k) => ({ lat: k.lat, lng: k.lng, warna: [80, 125, 133], teks: k.nama })));
+    peta.atur(db.kota.map((k) => ({ kode: k.kode, lat: k.lat, lng: k.lng, warna: [80, 125, 133], teks: k.nama })));
     el.innerHTML = r ? `<p class="catatan bahaya" role="alert">Hanya ${r.jumlah} daerah yang memenuhi syarat, padahal peringkat butuh minimal ${spk.MIN_ALTERNATIF}. ${r.lewat.anggaran ? `${r.lewat.anggaran} daerah melebihi anggaran, jadi naikkan anggaran` : 'Perluas wilayah tujuan'} lalu cari lagi.</p><a class="tombol" href="#/">Ubah pencarian</a>` : peringatanCuaca();
     return;
   }
   const { urut } = r; const atasV = urut[0].v; const bawahV = urut.at(-1).v;
-  peta.atur([...urut].reverse().map((a) => ({ lat: a.kota.lat, lng: a.kota.lng, warna: warna(SKALA_SKOR, (a.v - bawahV) / (atasV - bawahV || 1)), teks: `${a.peringkat}. ${a.kota.nama}: ${des(a.v, 3)}` })),
-    urut.slice(0, 3).map((a) => ({ dari: asal, ke: a.kota, label: a.peringkat })).reverse());
+  peta.atur([...urut].reverse().map((a) => ({ kode: a.kota.kode, lat: a.kota.lat, lng: a.kota.lng, warna: warna(SKALA_SKOR, (a.v - bawahV) / (atasV - bawahV || 1)), teks: `${a.peringkat}. ${a.kota.nama}: ${des(a.v, 3)}` })),
+    urut.slice(0, 3).map((a) => ({ dari: asal, ke: a.kota, label: a.peringkat })).reverse(), langsung);
+  // Perubahan peringkat dibandingkan profil Seimbang
+  const awal = cari.prioritas || cari.profil !== 'seimbang' ? new Map(hitungHasil('seimbang').urut.map((a) => [a.kota.kode, a.peringkat])) : null;
+  const gerak = (a, ket = '') => { const d = awal ? awal.get(a.kota.kode) - a.peringkat : 0; return d ? `<small class="${d > 0 ? 'naik' : 'turun'}" title="Dibanding profil Seimbang">${d > 0 ? '▲ naik' : '▼ turun'} ${Math.abs(d)}${ket}</small>` : ''; };
 
   const lewat = [r.lewat.anggaran && `${r.lewat.anggaran} daerah di atas anggaran`, r.lewat.dataKurang && `${r.lewat.dataKurang} daerah yang datanya belum lengkap`].filter(Boolean);
   el.innerHTML = `${peringatanCuaca()}
@@ -228,40 +306,120 @@ function keluaran(peta, asal) {
       <dl class="fakta"><div><dt>Suhu rata-rata</dt><dd>${des(a.cuaca.suhu)} °C</dd></div><div><dt>Prakiraan hujan</dt><dd>${hujanTeks(a.cuaca)}</dd></div>
       <div><dt>Patokan biaya</dt><dd>${rp(a.kota.biaya)}</dd></div><div><dt>Jarak</dt><dd>${des(a.jarak, 0)} km</dd></div></dl>
       <p class="alasan">${esc(alasan(a, r))}</p>
-      ${db.contoh[a.kota.kode] ? `<p class="tempat"><b>Contoh tempat:</b> ${db.contoh[a.kota.kode].slice(0, 3).map(esc).join('; ')}</p>` : ''}</article>`).join('')}</div>
+      ${gerak(a, ' dari profil Seimbang')}<div class="aksi bawahnya"><button class="tombol garis" data-detail="${a.kota.kode}">Lihat detail</button>${tombolBanding(a.kota)}</div></article>`).join('')}</div>
     ${r.aktif[6] ? '' : '<p class="catatan">Rating wisata (C7) tidak ikut dihitung karena belum ada datanya untuk semua daerah. Bobotnya dibagi ke tujuh kriteria lain. <a href="#/data">Penjelasan data</a></p>'}
-    <div class="alat"><div><h2>Peringkat lengkap</h2><p style="color:var(--redup)">Tekan nama daerah untuk melihat rinciannya.${lewat.length ? ` Tidak dihitung: ${lewat.join(' dan ')}.` : ''}</p></div>
+    <div class="alat"><div><h2>Peringkat lengkap</h2><p style="color:var(--redup)">Tekan nama daerah untuk detail, atau centang untuk membandingkan.${lewat.length ? ` Tidak dihitung: ${lewat.join(' dan ')}.` : ''}</p></div>
       <div class="kanan"><input type="search" id="saring" placeholder="Cari daerah atau provinsi" aria-label="Cari daerah atau provinsi"><button class="tombol garis" id="csv">Unduh CSV</button></div></div>
-    <div class="gulir"><table class="peringkat"><thead><tr><th class="n">No.</th><th>Daerah</th><th>Skor (V)</th><th class="n">Suhu</th><th class="n">Hujan</th><th class="n">Biaya</th><th class="n">Atraksi</th><th class="n">Jarak</th></tr></thead><tbody></tbody></table></div>
+    <div class="gulir"><table class="peringkat"><thead><tr><th class="n">No.</th><th>Daerah</th><th>Skor (V)</th><th class="n">Suhu</th><th class="n">Hujan</th><th class="n">Biaya</th><th class="n">Atraksi</th><th class="n">Jarak</th><th>Bandingkan</th></tr></thead><tbody></tbody></table></div>
     <div class="lagi"><button class="tombol garis">Tampilkan lebih banyak</button></div>
     <p style="color:var(--redup);margin-top:1rem">V = D⁻ / (D⁺ + D⁻). Semakin dekat ke 1, semakin dekat dengan kondisi ideal. <a href="#/bobot">Lihat bobot kriteria</a></p>`;
-  el.querySelectorAll('.skor').forEach(hitungNaik);
+  if (!langsung) el.querySelectorAll('.skor').forEach(hitungNaik);
   $('#csv').onclick = () => unduhCsv(r);
 
   let batas = PER_HALAMAN; const badan = $('tbody', el); const lagi = $('.lagi', el);
+  $('#saring').value = saringan;
   const isiTabel = () => {
+    saringan = $('#saring').value;
     const q = $('#saring').value.trim().toLowerCase();
     const cocok = q ? urut.filter((a) => `${a.kota.nama} ${provinsiKota(a.kota)} ${a.kota.ibukota}`.toLowerCase().includes(q)) : urut;
     badan.innerHTML = cocok.slice(0, batas).map((a, i) => `<tr class="kota" data-i="${a.peringkat - 1}">
-      <td class="n r">${a.peringkat}</td><td class="nama"><button aria-expanded="false">${esc(a.kota.nama)}</button><span>${esc(provinsiKota(a.kota))}</span></td>
+      <td class="n r">${a.peringkat}</td><td class="nama"><button data-detail="${a.kota.kode}">${esc(a.kota.nama)}</button><span>${esc(provinsiKota(a.kota))} ${gerak(a)}</span></td>
       <td class="v"><div class="batang"><div class="rel"><i style="--p:${a.v};--i:${i % PER_HALAMAN}"></i></div><b>${des(a.v, 3)}</b></div></td>
-      <td class="n" data-l="Suhu">${des(a.cuaca.suhu)} °C</td><td class="n" data-l="Hujan">${des(a.cuaca.jamHujan, 0)}%</td><td class="n" data-l="Biaya">${rp(a.kota.biaya)}</td><td class="n" data-l="Atraksi">${a.kota.atraksi}</td><td class="n" data-l="Jarak">${des(a.jarak, 0)} km</td></tr>`).join('')
-      || '<tr><td colspan="8">Tidak ada daerah yang cocok.</td></tr>';
+      <td class="n" data-l="Suhu">${des(a.cuaca.suhu)} °C</td><td class="n" data-l="Hujan">${des(a.cuaca.jamHujan, 0)}%</td><td class="n" data-l="Biaya">${rp(a.kota.biaya)}</td><td class="n" data-l="Atraksi">${a.kota.atraksi}</td><td class="n" data-l="Jarak">${des(a.jarak, 0)} km</td><td class="b"><label class="centang"><input type="checkbox" data-banding="${a.kota.kode}" ${banding.includes(a.kota.kode) ? 'checked' : ''} aria-label="Bandingkan ${esc(a.kota.nama)}"><span>Bandingkan</span></label></td></tr>`).join('')
+      || '<tr><td colspan="9">Tidak ada daerah yang cocok.</td></tr>';
     lagi.hidden = cocok.length <= batas; lagi.style.display = lagi.hidden ? 'none' : '';
   };
   $('#saring').oninput = () => { batas = PER_HALAMAN; isiTabel(); };
   $('button', lagi).onclick = () => { batas += PER_HALAMAN * 2; isiTabel(); };
-  badan.onclick = (e) => {
-    const tr = e.target.closest('tr.kota'); if (!tr) return;
-    const buka = tr.nextElementSibling?.classList.contains('rincian');
-    $('button', tr).setAttribute('aria-expanded', !buka);
-    if (buka) { tr.nextElementSibling.remove(); return; }
-    const a = urut[tr.dataset.i];
-    const butir = [['Skor suhu (C1)', a.x[0]], ['Skor hujan (C2)', des(a.x[1], 2)], ['Kelembapan (C3)', `${des(a.x[2])}%`], ['Angin (C4)', `${des(a.x[3])} km/jam`], ['D⁺', des(a.dPlus, 5)], ['D⁻', des(a.dMin, 5)], ['Titik prakiraan BMKG', esc(db.titik[a.kota.kode] ?? a.kota.desa)]];
-    tr.insertAdjacentHTML('afterend', `<tr class="rincian"><td colspan="8"><div>${butir.map(([n, v]) => `<span><small>${n}</small>${v}</span>`).join('')}</div><p style="margin-top:.7rem">${esc(alasan(a, r))}</p></td></tr>`);
-  };
   isiTabel();
 }
+
+// ---------- detail dan perbandingan ----------
+const dialog = document.createElement('dialog');
+const baki = document.createElement('div');
+const pesan = document.createElement('div');
+baki.className = 'baki'; baki.hidden = true;
+pesan.className = 'pesan'; pesan.setAttribute('role', 'status');
+document.body.append(dialog, baki, pesan);
+let waktuPesan = 0;
+function kabar(teks) {
+  pesan.textContent = teks; pesan.classList.add('ada');
+  (dialog.open ? dialog : document.body).append(pesan);
+  clearTimeout(waktuPesan); waktuPesan = setTimeout(() => pesan.classList.remove('ada'), 2800);
+}
+const tombolBanding = (k) => `<button class="tombol garis" data-banding="${k.kode}" aria-pressed="${banding.includes(k.kode)}">${banding.includes(k.kode) ? 'Batal bandingkan' : 'Bandingkan'}</button>`;
+const CUACA = (kode) => ([0, 1].includes(kode) ? ['☀️', 'Cerah'] : kode === 2 ? ['🌤️', 'Cerah berawan'] : [3, 4, 5].includes(kode) ? ['☁️', 'Berawan'] : [10, 45].includes(kode) ? ['🌫️', 'Berkabut'] : [60, 61, 80].includes(kode) ? ['🌦️', 'Hujan ringan'] : kode === 63 ? ['🌧️', 'Hujan sedang'] : kode === 65 ? ['🌧️', 'Hujan lebat'] : ['⛈️', 'Hujan petir']);
+
+function bukaDialog(judul, badan) {
+  dialog.innerHTML = `<div class="lembar"><header><h2>${judul}</h2><button class="tutup" aria-label="Tutup">✕</button></header>${badan}</div>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('.tutup')) dialog.close(); });
+
+function bukaDetail(kode) {
+  const k = perKode[kode];
+  const a = location.hash.startsWith('#/hasil') ? hasilTerakhir?.urut.find((x) => x.kota.kode === kode) : null;
+  const hari = tanggalAda.map((t) => [t, db.cuaca[kode]?.[t]]).filter(([, h]) => h);
+  const posisi = a && spk.KRITERIA.map((kr, j) => {
+    const rentang = Math.abs(hasilTerakhir.positif[j] - hasilTerakhir.negatif[j]);
+    return [kr, rentang ? Math.abs(a.y[j] - hasilTerakhir.negatif[j]) / rentang : 1, j];
+  }).filter(([, , j]) => hasilTerakhir.bobot[j] > 0);
+  const peta = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`tempat wisata di ${k.nama.replace('Kab.', 'Kabupaten')} ${provinsiKota(k)}`)}`;
+  bukaDialog(esc(k.nama), `<p class="prov">${esc(provinsiKota(k))}. Ibu kota: ${esc(k.ibukota || '–')}.</p>
+    ${a ? `<p class="rangking"><b>Peringkat ${a.peringkat}</b> dari ${hasilTerakhir.urut.length}, skor ${des(a.v, 3)}</p><p>${esc(alasan(a, hasilTerakhir))}</p>` : ''}
+    <h3>Cuaca per hari</h3><div class="hari">${hari.map(([t, h]) => { const [ikon, nama] = CUACA(h.kode); return `<div><b>${tgl(t, { weekday: 'short', day: 'numeric', month: 'short' })}</b><span class="ikon" aria-hidden="true">${ikon}</span><span>${nama}</span><strong>${des(h.t)} °C</strong><small>Hujan ${h.pct}% waktu</small><small>Lembap ${des(h.hu, 0)}%</small><small>Angin ${des(h.ws)} km/jam</small></div>`; }).join('') || '<p>Prakiraan belum tersedia.</p>'}</div>
+    ${posisi ? `<h3>Seberapa dekat ke kondisi ideal</h3><div class="ideal">${posisi.map(([kr, p], i) => `<span>${kr.nama}</span><div class="rel"><i style="--p:${p};--i:${i * 2}"></i></div><b>${des(p * 100, 0)}%</b>`).join('')}</div>
+      <p class="kecil">100% berarti terbaik di antara daerah yang dibandingkan. Suhu ${a.x[0]} dari 5, skor hujan ${des(a.x[1], 2)}, D⁺ ${des(a.dPlus, 5)}, D⁻ ${des(a.dMin, 5)}.</p>` : ''}
+    <h3>Tempat wisata yang terdata: ${k.atraksi ?? 'belum ada data'}</h3>${db.contoh[kode] ? `<ul class="tempat">${db.contoh[kode].map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    <p class="kecil">Patokan biaya menginap ${rp(k.biaya)} per malam. Titik cuaca BMKG: ${esc(db.titik[kode] ?? k.desa)}.</p>
+    <div class="aksi"><a class="tombol" href="${peta}" target="_blank" rel="noopener">Cari wisata di Google Maps</a>${a ? tombolBanding(k) : `<button class="tombol garis" data-asal="${kode}">Jadikan kota asal</button>`}</div>`);
+}
+
+function ubahBanding(kode) {
+  if (banding.includes(kode)) banding = banding.filter((x) => x !== kode);
+  else if (banding.length >= MAKS_BANDING) kabar(`Maksimal ${MAKS_BANDING} daerah. Hapus salah satu dulu.`);
+  else banding.push(kode);
+  segarkanBanding();
+}
+function segarkanBanding() {
+  document.querySelectorAll('[data-banding]').forEach((el) => {
+    const ada = banding.includes(el.dataset.banding);
+    if (el.type === 'checkbox') el.checked = ada;
+    else { el.setAttribute('aria-pressed', ada); el.textContent = ada ? 'Batal bandingkan' : 'Bandingkan'; }
+  });
+  baki.hidden = !banding.length || !location.hash.startsWith('#/hasil');
+  document.body.classList.toggle('ada-baki', !baki.hidden);
+  baki.innerHTML = `<div>${banding.map((k) => `<button data-lepas="${k}" aria-label="Hapus ${esc(perKode[k].nama)}">${esc(perKode[k].nama)} ✕</button>`).join('')}</div>
+    <button class="tombol" id="buka-banding" ${banding.length < 2 ? 'disabled' : ''}>${banding.length < 2 ? 'Pilih 1 lagi' : `Bandingkan ${banding.length} daerah`}</button>`;
+}
+
+function bukaBanding() {
+  const d = banding.map((k) => hasilTerakhir?.urut.find((a) => a.kota.kode === k)).filter(Boolean);
+  if (d.length < 2) { kabar('Sebagian daerah tidak masuk hasil pencarian ini.'); return; }
+  const baris = [
+    ['Skor (V)', (a) => a.v, (v) => des(v, 3), 1], ['Peringkat', (a) => a.peringkat, String, -1],
+    ['Suhu', (a) => a.x[0], (_, a) => `${des(a.cuaca.suhu)} °C`, 1], ['Skor hujan', (a) => a.x[1], (v) => des(v, 2), -1],
+    ['Kelembapan', (a) => a.x[2], (v) => `${des(v, 0)}%`, -1], ['Angin', (a) => a.x[3], (v) => `${des(v)} km/jam`, -1],
+    ['Patokan biaya', (a) => a.x[4], rp, -1], ['Atraksi', (a) => a.x[5], (v) => `${v} tempat`, 1], ['Jarak', (a) => a.x[7], (v) => `${des(v, 0)} km`, -1],
+  ];
+  const juara = [...d].sort((a, b) => a.peringkat - b.peringkat)[0];
+  bukaDialog('Perbandingan daerah', `<p>Dengan prioritasmu sekarang, <b>${esc(juara.kota.nama)}</b> paling unggul. Nilai terbaik di tiap baris ditandai ✓.</p>
+    <div class="gulir"><table class="adu"><thead><tr><th></th>${d.map((a) => `<th>${esc(a.kota.nama)}</th>`).join('')}</tr></thead><tbody>${baris.map(([n, ambil, format, arah]) => {
+    const v = d.map(ambil); const baik = arah > 0 ? Math.max(...v) : Math.min(...v); const beda = v.some((x) => x !== v[0]);
+    return `<tr><th scope="row">${n}</th>${d.map((a, i) => `<td class="${beda && v[i] === baik ? 'baik' : ''}">${format(v[i], a)}${beda && v[i] === baik ? ' ✓' : ''}</td>`).join('')}</tr>`;
+  }).join('')}</tbody></table></div>`);
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-detail], button[data-banding], [data-lepas], [data-asal], #buka-banding');
+  if (!t) return;
+  if (t.id === 'buka-banding') bukaBanding();
+  else if (t.dataset.detail) bukaDetail(t.dataset.detail);
+  else if (t.dataset.asal) { $('#asal').value = t.dataset.asal; dialog.close(); kabar(`Kota asal: ${perKode[t.dataset.asal].nama}`); }
+  else ubahBanding(t.dataset.banding ?? t.dataset.lepas);
+});
+document.addEventListener('change', (e) => { if (e.target.matches('input[data-banding]')) ubahBanding(e.target.dataset.banding); });
 
 // ---------- bobot ----------
 function bobot() {
@@ -312,12 +470,14 @@ function data() {
 // ---------- navigasi ----------
 const HALAMAN = { beranda: [beranda, 'SPK Kota Liburan'], hasil: [hasil, 'Hasil rekomendasi'], bobot: [bobot, 'Bobot kriteria'], data: [data, 'Sumber data'] };
 function rute(fokus) {
-  const nama = location.hash.replace(/^#\/?/, '') || 'beranda';
+  const nama = location.hash.replace(/^#\/?/, '').split('?')[0] || 'beranda';
   if (nama === 'isi') return;
   const [buka, judul] = HALAMAN[nama] ?? HALAMAN.beranda;
   document.querySelectorAll('nav a').forEach((a) => (a.dataset.rute === nama ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   document.title = nama === 'beranda' ? judul : `${judul} · SPK Kota Liburan`;
-  const ganti = () => { buka(); scrollTo({ top: 0, behavior: 'instant' }); if (fokus) isi.focus({ preventScroll: true }); };
+  if (dialog.open) dialog.close();
+  if (location.hash.includes('?')) { bacaTautan(); rapikanCari(); }
+  const ganti = () => { buka(); segarkanBanding(); scrollTo({ top: 0, behavior: 'instant' }); if (fokus) isi.focus({ preventScroll: true }); };
   if (fokus && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(ganti);
   else ganti();
 }

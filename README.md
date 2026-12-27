@@ -5,6 +5,13 @@ Bobot kriteria dihitung dengan AHP, peringkatnya dengan TOPSIS, dan cuacanya dar
 
 **Buka aplikasi:** https://ardiyan-mf.github.io/Sistem-Pendukung-Keputusan/
 
+## Yang bisa dilakukan pengguna
+
+- Mengisi kota asal dari daftar atau dari lokasi perangkat (lokasi tidak dikirim ke mana pun).
+- Memilih profil, atau menggeser prioritas sendiri. Bobot AHP dikali 0 sampai 3 per kelompok kriteria, lalu dinormalkan ulang.
+- Menekan titik di peta atau nama daerah untuk melihat cuaca harian, tempat wisata, dan kedekatannya dengan kondisi ideal.
+- Membandingkan 2 sampai 3 daerah, membagikan hasil lewat link, dan mengunduh perhitungan sebagai CSV.
+
 ## Isi repositori
 
 | Berkas | Isi |
@@ -48,5 +55,6 @@ Untuk mengisi rating, buat `data/rating.csv` dengan kolom `kode,rating,sumber,ta
 | Peluang hujan (%) | Skor hujan 0–4 | BMKG hanya menyediakan kode cuaca |
 | Harga dari platform penginapan | Tarif resmi per provinsi | Tidak ada data harga terbuka untuk 514 daerah |
 | Rating dari platform peta | Belum dihitung | Tidak ada data rating terbuka untuk 514 daerah |
+| Tiga profil liburan | Tiga profil dan prioritas yang bisa digeser | Pengguna bisa mengatur kepentingannya sendiri |
 | Laravel/Flask dan MySQL | JavaScript dan berkas JSON | GitHub Pages tidak menjalankan server |
 | Login admin dan riwayat (F-07 sampai F-10) | Belum ada | Membutuhkan server dan basis data |

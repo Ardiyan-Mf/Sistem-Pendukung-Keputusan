@@ -12,7 +12,7 @@ export const SKALA_SUHU = [[92, 178, 255], [95, 211, 196], [255, 214, 120], [255
 export const SKALA_SKOR = [[52, 98, 110], [95, 211, 196], [255, 181, 69]];
 export const gradien = (s) => `linear-gradient(90deg, ${s.map((c) => `rgb(${c})`).join(', ')})`;
 
-export function buatPeta(wadah, garis, keterangan) {
+export function buatPeta(wadah, garis, keterangan, pilih = null) {
   wadah.innerHTML = '<canvas role="img"></canvas><div class="petunjuk"></div>';
   const kanvas = wadah.firstChild;
   const petunjuk = wadah.lastChild;
@@ -78,7 +78,7 @@ export function buatPeta(wadah, garis, keterangan) {
     if (lalu < 2600 && kanvas.isConnected) rangka = requestAnimationFrame(gambar);
   }
 
-  kanvas.addEventListener('pointermove', (e) => {
+  function arahkan(e) {
     const r = kanvas.getBoundingClientRect();
     let dekat = 16 ** 2; let kena = null;
     for (const t of titik) {
@@ -94,12 +94,16 @@ export function buatPeta(wadah, garis, keterangan) {
       const s = petunjuk.offsetWidth / 2;
       petunjuk.style.left = `${Math.min(W - s, Math.max(s, x))}px`; petunjuk.style.top = `${y}px`;
     }
+    kanvas.style.cursor = kena && pilih ? 'pointer' : '';
     gambar(performance.now());
-  });
+  }
+  kanvas.addEventListener('pointermove', arahkan);
+  kanvas.addEventListener('click', (e) => { arahkan(e); if (sorot && pilih) pilih(sorot.kode); });
   kanvas.addEventListener('pointerleave', () => { sorot = null; petunjuk.classList.remove('ada'); gambar(performance.now()); });
   new ResizeObserver(ukur).observe(kanvas);
 
   return {
-    atur(t, b = []) { titik = t; busur = b; mulai = performance.now(); if (W) gambar(mulai); },
+    // langsung: tanpa animasi muncul, dipakai saat slider digeser
+    atur(t, b = [], langsung = false) { titik = t; busur = b; mulai = langsung ? -1e6 : performance.now(); sorot = null; petunjuk.classList.remove('ada'); if (W) gambar(performance.now()); },
   };
 }

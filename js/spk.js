@@ -47,10 +47,27 @@ export const PROFIL = {
   nyaman: { nama: 'Nyaman', ket: 'Bobot cuaca (C1–C4) dikali 1,5.', pengali: [1.5, 1.5, 1.5, 1.5, 1, 1, 1, 1] },
 };
 
+// Prioritas yang digeser sendiri oleh pengguna: satu pengali (0–3) untuk tiap kelompok kriteria.
+export const KELOMPOK = {
+  cuaca: { nama: 'Cuaca nyaman', kriteria: [0, 1, 2, 3] },
+  biaya: { nama: 'Biaya murah', kriteria: [4] },
+  atraksi: { nama: 'Banyak atraksi', kriteria: [5, 6] },
+  jarak: { nama: 'Jarak dekat', kriteria: [7] },
+};
+export const PRIORITAS_MAKS = 3;
+export function pengaliPrioritas(prioritas) {
+  const m = Array(8).fill(1);
+  for (const [k, { kriteria }] of Object.entries(KELOMPOK)) for (const j of kriteria) m[j] = prioritas[k];
+  return m;
+}
+
+// Profil boleh berupa nama (hemat, seimbang, nyaman) atau daftar 8 pengali.
 // Mengalikan bobot dengan pengali profil, mematikan kriteria tanpa data, lalu menormalkan ulang.
 export function bobotProfil(bobot, profil, aktif = bobot.map(() => true)) {
-  const w = bobot.map((b, i) => (aktif[i] ? b * PROFIL[profil].pengali[i] : 0));
+  const pengali = Array.isArray(profil) ? profil : PROFIL[profil].pengali;
+  const w = bobot.map((b, i) => (aktif[i] ? b * pengali[i] : 0));
   const total = jumlah(w);
+  if (!total) throw new RangeError('Semua bobot bernilai 0');
   return w.map((b) => b / total);
 }
 
