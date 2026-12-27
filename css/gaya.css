@@ -169,7 +169,7 @@ dialog[open] { animation: geser .45s var(--lembut); } dialog::backdrop { backgro
   .peringkat td.b { grid-column: 2 / -1; } .centang span { display: inline; font-size: .92rem; }
   .geser { gap: .5rem 1.1rem; } .geser label span { flex-direction: column; gap: 0; }
   .pesan { bottom: auto; top: 4.5rem; }
-  .adu { table-layout: fixed; font-size: .87rem; } .adu th, .adu td { padding: .55rem .35rem; white-space: normal; overflow-wrap: anywhere; } .adu thead th { font-size: .85rem; }
+  .adu { table-layout: fixed; font-size: .8rem; } .adu tbody th { font-size: .76rem; } .adu th, .adu td { padding: .55rem .25rem; white-space: normal; overflow-wrap: anywhere; } .adu thead th { font-size: .85rem; }
   .lembar { padding: 1rem; } .baki { align-items: stretch; flex-direction: column; }
   .bobot { grid-template-columns: 2rem 1fr 3.4rem; } .bobot .rel { grid-column: 2 / -1; grid-row: 2; }
 }
