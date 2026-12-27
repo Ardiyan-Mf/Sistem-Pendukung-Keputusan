@@ -114,7 +114,8 @@ test('Data 514 kabupaten/kota lengkap dan masuk akal', () => {
   for (const k of d.kota) {
     assert.ok(k.lat > -11.5 && k.lat < 6.5 && k.lng > 94 && k.lng < 142, k.nama);
     assert.match(k.adm4, /^\d\d\.\d\d\.\d\d\.\d{4}$/);
-    assert.ok(k.adm4.startsWith(k.kode));
+    // Di Papua Barat Daya (96) urutan kode kabupaten BMKG berbeda; lihat scripts/adm4_khusus.json.
+    assert.ok(k.adm4.startsWith(k.provinsi === '96' ? '96' : k.kode), k.nama);
     assert.ok(k.biaya > 300000);
   }
 });

@@ -123,6 +123,9 @@ def baca_wilayah():
     return kota, provinsi, semua
 
 
+KHUSUS = json.loads((AKAR / "scripts" / "adm4_khusus.json").read_text(encoding="utf-8"))["kode"]
+
+
 def pilih_adm4(kota, semua):
     """Satu desa/kelurahan per daerah: yang namanya sama dengan ibu kota, lalu kecamatan ibu kota."""
     anak = defaultdict(list)
@@ -150,6 +153,11 @@ def pilih_adm4(kota, semua):
             if d[0] != k["adm4"]:
                 per_kec.setdefault(d[0][:8], d[0])
         k["cadangan"] = list(per_kec.values())[:5]
+        if k["kode"] in KHUSUS:
+            k["adm4"], *k["cadangan"] = KHUSUS[k["kode"]]
+            k["desa"] = dict(desa).get(k["adm4"], "")
+            k["adm4_cocok"] = True
+            continue
         k["adm4_cocok"] = mirip(calon[1]) >= .8 or bool(di_kec)
 
 

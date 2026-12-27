@@ -1,5 +1,8 @@
 """Mengambil prakiraan cuaca BMKG untuk semua daerah di data/kota.json ke data/cuaca.json.
 
+Tanpa argumen, semua daerah diambil. Dengan argumen kode daerah (misalnya 32.73 51.71),
+hanya daerah itu yang diperbarui.
+
 Hanya memakai pustaka bawaan Python. Daerah yang gagal diambil tetap memakai data terakhir.
 Sumber data: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika), https://www.bmkg.go.id/data/prakiraan-cuaca
 """
@@ -15,6 +18,7 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 URL = "https://www.bmkg.go.id/publik/cuaca/{}"
+JARAK_MAKS = 100  # km; titik yang lebih jauh dari ini berarti kodenya milik daerah lain
 JEDA = 1.1  # detik; batas BMKG 60 permintaan per menit per IP
 WIB = timezone(timedelta(hours=7))
 
@@ -69,8 +73,10 @@ def ambil_daerah(k):
                 raise
             time.sleep(JEDA)
             continue
-        return ringkas(r), r["lokasi"]
-    raise ValueError("semua kode wilayah tidak dikenal BMKG")
+        if jarak_km(k, r["lokasi"]) <= JARAK_MAKS:
+            return ringkas(r), r["lokasi"]
+        time.sleep(JEDA)
+    raise ValueError("tidak ada kode wilayah BMKG yang cocok")
 
 
 def jarak_km(k, lokasi):
@@ -82,6 +88,9 @@ def main():
     kota = json.loads((DATA / "kota.json").read_text(encoding="utf-8"))["kota"]
     berkas = DATA / "cuaca.json"
     lama = json.loads(berkas.read_text(encoding="utf-8")) if berkas.exists() else {"kota": {}}
+    pilihan = set(sys.argv[1:])
+    if pilihan:
+        kota = [k for k in kota if k["kode"] in pilihan]
     hasil, titik, gagal = {}, {}, []
     for i, k in enumerate(kota):
         mulai = time.monotonic()
@@ -102,7 +111,11 @@ def main():
         if kode in lama["kota"]:
             hasil[kode] = lama["kota"][kode]
             titik[kode] = lama.get("titik", {}).get(kode)
-    berkas.write_text(json.dumps(dict(diambil=datetime.now(WIB).isoformat(timespec="minutes"), gagal=gagal, titik=titik, kota=hasil),
+    diambil = datetime.now(WIB).isoformat(timespec="minutes")
+    if pilihan:
+        diambil = lama.get("diambil", diambil)
+        hasil, titik = {**lama["kota"], **hasil}, {**lama.get("titik", {}), **titik}
+    berkas.write_text(json.dumps(dict(diambil=diambil, gagal=gagal, titik=titik, kota=hasil),
                                  separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"selesai: {len(kota) - len(gagal)} berhasil, {len(gagal)} gagal")
 

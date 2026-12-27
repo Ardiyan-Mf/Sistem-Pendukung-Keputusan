@@ -26,13 +26,13 @@ class Ringkas(unittest.TestCase):
         with self.assertRaises(ValueError):
             ringkas({"data": [{"cuaca": []}]})
 
-    def test_kode_cadangan_dipakai_saat_404(self):
+    def test_kode_cadangan_dipakai_saat_404_atau_daerahnya_salah(self):
         def palsu(adm4):
             if adm4 == "a":
                 raise urllib.error.HTTPError("", 404, "", None, None)
-            return {"lokasi": {"desa": adm4}, "data": [{"cuaca": [[slot("2026-01-01 01:00:00", 24, 1)]]}]}
+            return {"lokasi": {"desa": adm4, "lat": 0 if adm4 == "c" else 5, "lon": 100}, "data": [{"cuaca": [[slot("2026-01-01 01:00:00", 24, 1)]]}]}
         with mock.patch.object(ambil_cuaca, "ambil", palsu), mock.patch.object(ambil_cuaca, "JEDA", 0):
-            self.assertEqual(ambil_cuaca.ambil_daerah({"adm4": "a", "cadangan": ["b"]})[1]["desa"], "b")
+            self.assertEqual(ambil_cuaca.ambil_daerah({"adm4": "a", "cadangan": ["b", "c"], "lat": 0, "lng": 100})[1]["desa"], "c")
 
 
 if __name__ == "__main__":

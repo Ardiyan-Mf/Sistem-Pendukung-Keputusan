@@ -8,6 +8,10 @@ on:
     - cron: "17 23 * * *"
     - cron: "17 11 * * *"
   workflow_dispatch:
+    inputs:
+      daerah:
+        description: "Kode daerah yang diperbarui, dipisah spasi (kosong = semua)"
+        default: ""
 
 permissions:
   contents: write
@@ -37,8 +41,10 @@ jobs:
         if: github.event_name != 'push' || hashFiles('data/cuaca.json') == ''
         # Bila BMKG tidak dapat diakses, situs tetap terbit dengan data terakhir.
         continue-on-error: true
+        env:
+          DAERAH: ${{ inputs.daerah }}
         run: |
-          python3 scripts/ambil_cuaca.py
+          python3 scripts/ambil_cuaca.py $DAERAH
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/cuaca.json
