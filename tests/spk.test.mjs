@@ -6,7 +6,7 @@ import * as spk from '../js/spk.js';
 const dekat = (a, b, tol, ket = '') => assert.ok(Math.abs(a - b) <= tol, `${ket}: ${a} seharusnya ${b}`);
 const tipe = spk.KRITERIA.map((k) => k.tipe);
 const nama = ['Bandung', 'Yogyakarta', 'Malang', 'Semarang', 'Denpasar'];
-// Tabel 3.5 laporan UTS
+// Contoh lima kota dengan hasil hitungan manual
 const X = [
   [5, 35, 75, 8, 480, 42, 4.5, 160],
   [5, 45, 78, 10, 420, 58, 4.6, 520],
@@ -16,7 +16,7 @@ const X = [
 ];
 const { bobot, lambda, ci, cr, konsisten } = spk.ahp(spk.MATRIKS);
 
-test('AHP sama dengan Tabel 3.3 dan perhitungan CR laporan', () => {
+test('Bobot dan CR AHP sama dengan hitungan manual', () => {
   [0.1590, 0.2222, 0.0831, 0.0505, 0.2034, 0.1197, 0.1009, 0.0612].forEach((w, i) => dekat(bobot[i], w, 0.00006, `C${i + 1}`));
   dekat(lambda, 8.1575, 0.0001);
   dekat(ci, 0.0225, 0.0001);
@@ -28,7 +28,7 @@ test('Matriks yang tidak konsisten terdeteksi', () => {
   assert.equal(spk.ahp([[1, 9, 1 / 9], [1 / 9, 1, 9], [9, 1 / 9, 1]]).konsisten, false);
 });
 
-test('TOPSIS sama dengan Tabel 3.9', () => {
+test('TOPSIS sama dengan hitungan manual', () => {
   const { baris } = spk.topsis(X, bobot, tipe);
   const acuan = [[0.0320, 0.0776, 0.7083], [0.0288, 0.0730, 0.7174], [0.0424, 0.0696, 0.6212], [0.0635, 0.0629, 0.4977], [0.0864, 0.0454, 0.3445]];
   acuan.forEach(([dp, dm, v], i) => {
@@ -38,7 +38,7 @@ test('TOPSIS sama dengan Tabel 3.9', () => {
   });
 });
 
-test('Bobot dan peringkat tiap profil sama dengan Tabel 3.11 dan 3.12', () => {
+test('Bobot dan peringkat tiap profil sama dengan hitungan manual', () => {
   const acuan = {
     hemat: [['Yogyakarta', 0.751], ['Malang', 0.719], ['Bandung', 0.652], ['Semarang', 0.645], ['Denpasar', 0.259]],
     seimbang: [['Yogyakarta', 0.717], ['Bandung', 0.708], ['Malang', 0.621], ['Semarang', 0.498], ['Denpasar', 0.345]],

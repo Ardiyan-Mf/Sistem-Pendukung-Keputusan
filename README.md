@@ -24,7 +24,7 @@ Bobot kriteria dihitung dengan AHP, peringkatnya dengan TOPSIS, dan cuacanya dar
 | `data/cuaca.json` | Prakiraan BMKG terakhir, diperbarui otomatis dua kali sehari |
 | `scripts/ambil_cuaca.py` | Pengambil data BMKG |
 | `scripts/bangun_data_kota.py` | Penyusun data wilayah dan atraksi |
-| `tests/` | Pengujian, termasuk pencocokan dengan Tabel 3.3, 3.9, 3.11, dan 3.12 laporan UTS |
+| `tests/` | Pengujian, termasuk pencocokan dengan hitungan manual AHP-TOPSIS |
 
 ## Menjalankan di laptop
 
@@ -48,15 +48,17 @@ Menjalankan pengujian: `node --test tests/*.mjs` dan `python tests/test_cuaca.py
 
 Untuk mengisi rating, buat `data/rating.csv` dengan kolom `kode,rating,sumber,tanggal`, lalu jalankan `scripts/bangun_data_kota.py`.
 
-## Perbedaan dengan laporan UTS
+## Metode
 
-| Laporan UTS | Aplikasi | Alasan |
-|---|---|---|
-| 8 sampai 10 kota | 514 kabupaten/kota | Permintaan dosen: seluruh Indonesia |
-| Prakiraan 7 hari, durasi 2–4 hari | Sekitar 3 hari, durasi 1–3 hari | Batas data yang disediakan BMKG |
-| Peluang hujan (%) | Skor hujan 0–4 | BMKG hanya menyediakan kode cuaca |
-| Harga dari platform penginapan | Tarif resmi per provinsi | Tidak ada data harga terbuka untuk 514 daerah |
-| Rating dari platform peta | Belum dihitung | Tidak ada data rating terbuka untuk 514 daerah |
-| Tiga profil liburan | Tiga profil dan prioritas yang bisa digeser | Pengguna bisa mengatur kepentingannya sendiri |
-| Laravel/Flask dan MySQL | JavaScript dan berkas JSON | GitHub Pages tidak menjalankan server |
-| Login admin dan riwayat (F-07 sampai F-10) | Belum ada | Membutuhkan server dan basis data |
+1. **AHP** menghitung bobot delapan kriteria dari matriks perbandingan berpasangan. Nilai CR 0,0160, jadi penilaiannya konsisten (batasnya kurang dari 0,1).
+2. **Profil atau prioritas** mengalikan bobot itu, lalu bobot dinormalkan ulang agar totalnya tetap 1.
+3. **Anggaran** menyaring daerah yang patokan biayanya di atas batas. Peringkat hanya dihitung bila tersisa minimal 3 daerah.
+4. **TOPSIS** mengurutkan daerah berdasarkan kedekatannya dengan kondisi ideal: V = D⁻ / (D⁺ + D⁻).
+
+## Batasan
+
+- Prakiraan BMKG tersedia sekitar 3 hari ke depan, jadi durasi liburan yang bisa dipilih 1 sampai 3 hari.
+- BMKG tidak menerbitkan persentase peluang hujan. Hujan dinilai dengan skor 0 sampai 4 dari kode cuaca.
+- Biaya akomodasi sama untuk semua daerah dalam satu provinsi.
+- Daerah yang jarang dipetakan bisa memiliki jumlah atraksi lebih sedikit dari kenyataan.
+- Rating wisata belum dihitung. Selama kosong, bobotnya dibagi ke tujuh kriteria lain.

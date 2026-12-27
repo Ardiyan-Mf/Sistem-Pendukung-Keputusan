@@ -429,7 +429,7 @@ function bobot() {
   isi.innerHTML = `<section class="bagian"><div class="wadah"><h1 style="font-size:clamp(2rem,4.4vw,3.1rem)">Bobot kriteria (AHP)</h1>
     <p style="color:var(--redup);margin-top:.6rem;max-width:44rem">Bobot diperoleh dari perbandingan berpasangan dengan skala Saaty 1–9, lalu dipakai TOPSIS untuk meranking daerah.</p>
     <div class="dua"><div class="kotak"><h2>Bobot tiap kriteria</h2>${pilihanProfil('profil-bobot')}<p style="color:var(--redup);margin:.5rem 0 1rem" class="ket"></p><div id="daftar"></div>
-      ${ratingAktif ? '' : '<p style="margin-top:1rem;color:var(--redup)">Selama data rating belum lengkap, bobot C7 dibagi ke kriteria lain saat peringkat dihitung. Yang tampil di sini adalah bobot penuh sesuai laporan.</p>'}</div>
+      ${ratingAktif ? '' : '<p style="margin-top:1rem;color:var(--redup)">Selama data rating belum lengkap, bobot C7 dibagi ke kriteria lain saat peringkat dihitung. Yang tampil di sini adalah bobot penuh kedelapan kriteria.</p>'}</div>
     <div class="tumpuk"><div class="kotak"><h2>Uji konsistensi</h2><p class="cr angka">${des(dasarAhp.cr, 4)}</p><p><b>${dasarAhp.konsisten ? 'Konsisten' : 'Tidak konsisten, penilaian perlu diulang'}</b> (batas CR kurang dari 0,1)</p>
       <p style="color:var(--redup)">λmax ${des(dasarAhp.lambda, 4)}, CI ${des(dasarAhp.ci, 4)}, RI 1,41 untuk 8 kriteria.</p></div>
       <div class="kotak"><h2>Rumus TOPSIS</h2><p>r = x / √Σx²</p><p>y = bobot × r</p><p>D⁺ dan D⁻ = jarak ke solusi ideal positif dan negatif</p><p><b>V = D⁻ / (D⁺ + D⁻)</b></p></div></div></div>

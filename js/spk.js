@@ -12,7 +12,7 @@ export const KRITERIA = [
   { kode: 'C8', nama: 'Jarak dari kota asal', tipe: 'cost', label: 'Cost', satuan: 'km' },
 ];
 
-// Tabel 3.2 laporan UTS. Hanya segitiga atas; kebalikannya dihitung.
+// Matriks perbandingan berpasangan (skala Saaty). Hanya segitiga atas; kebalikannya dihitung.
 const SEGITIGA_ATAS = [
   [1, 1 / 2, 2, 3, 1, 1, 2, 3],
   [1, 3, 4, 1, 2, 2, 3],
