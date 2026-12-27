@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPK Kota Liburan</title>
+<meta name="description" content="Sistem pendukung keputusan pemilihan kota liburan di 514 kabupaten/kota Indonesia dengan AHP-TOPSIS dan prakiraan cuaca BMKG.">
+<meta name="theme-color" content="#0b2a33">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b2a33'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%23ffb545'/%3E%3Cpath d='M4 23q6-5 12 0t12 0' stroke='%235fd3c4' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/gaya.css">
+</head>
+<body>
+<a class="lewati" href="#isi">Langsung ke isi</a>
+<header class="atas">
+  <a class="merek" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="12" r="6.5" fill="#ffb545"/><path d="M3 23q6.500-6 13 0t13 0" stroke="#5fd3c4" stroke-width="3.200" fill="none" stroke-linecap="round"/></svg><span>SPK Kota Liburan</span></a>
+  <nav aria-label="Menu utama">
+    <a href="#/" data-rute="beranda">Beranda</a>
+    <a href="#/hasil" data-rute="hasil">Hasil</a>
+    <a href="#/bobot" data-rute="bobot">Bobot</a>
+    <a href="#/data" data-rute="data">Data</a>
+  </nav>
+</header>
+<main id="isi" tabindex="-1"><p class="muat">Memuat data 514 kabupaten/kota…</p></main>
+<footer class="bawah">
+  <p>Data cuaca: <a href="https://www.bmkg.go.id/data/prakiraan-cuaca" rel="noopener">BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)</a>. <span id="waktu-cuaca"></span></p>
+  <p>Hasil berupa rekomendasi. Keputusan akhir tetap di tangan pengguna.</p>
+</footer>
+<noscript><p class="muat">Aplikasi ini membutuhkan JavaScript.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

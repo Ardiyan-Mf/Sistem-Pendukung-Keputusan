@@ -1,0 +1,54 @@
+name: Perbarui cuaca dan terbitkan situs
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 06.17 dan 18.17 WIB; BMKG memperbarui prakiraan dua kali sehari
+    - cron: "17 23 * * *"
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: situs
+  cancel-in-progress: false
+
+jobs:
+  terbit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Uji perhitungan
+        run: |
+          node --test tests/*.mjs
+          python3 tests/test_cuaca.py
+      - name: Ambil cuaca BMKG (514 daerah, sekitar 10 menit)
+        if: github.event_name != 'push' || hashFiles('data/cuaca.json') == ''
+        # Bila BMKG tidak dapat diakses, situs tetap terbit dengan data terakhir.
+        continue-on-error: true
+        run: |
+          python3 scripts/ambil_cuaca.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cuaca.json
+          git commit -m "Perbarui data cuaca BMKG"
+          git pull --rebase origin main
+          git push
+      - name: Siapkan berkas situs
+        run: |
+          mkdir _site
+          cp -r index.html css js data _site/
+      - uses: actions/upload-pages-artifact@v3
+      - id: pages
+        uses: actions/deploy-pages@v4
