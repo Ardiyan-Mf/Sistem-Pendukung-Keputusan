@@ -1,8 +1,11 @@
 import sys
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import ambil_cuaca
 from ambil_cuaca import ringkas
 
 
@@ -22,6 +25,14 @@ class Ringkas(unittest.TestCase):
             ringkas({"data": [{"cuaca": [[slot("2026-01-01 01:00:00", 24, 777)]]}]})
         with self.assertRaises(ValueError):
             ringkas({"data": [{"cuaca": []}]})
+
+    def test_kode_cadangan_dipakai_saat_404(self):
+        def palsu(adm4):
+            if adm4 == "a":
+                raise urllib.error.HTTPError("", 404, "", None, None)
+            return {"lokasi": {"desa": adm4}, "data": [{"cuaca": [[slot("2026-01-01 01:00:00", 24, 1)]]}]}
+        with mock.patch.object(ambil_cuaca, "ambil", palsu), mock.patch.object(ambil_cuaca, "JEDA", 0):
+            self.assertEqual(ambil_cuaca.ambil_daerah({"adm4": "a", "cadangan": ["b"]})[1]["desa"], "b")
 
 
 if __name__ == "__main__":

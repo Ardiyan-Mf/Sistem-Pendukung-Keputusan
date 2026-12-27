@@ -4,8 +4,10 @@ Hanya memakai pustaka bawaan Python. Daerah yang gagal diambil tetap memakai dat
 Sumber data: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika), https://www.bmkg.go.id/data/prakiraan-cuaca
 """
 import json
+import math
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
@@ -51,21 +53,43 @@ def ambil(adm4):
             req = urllib.request.Request(URL.format(adm4), headers={"User-Agent": "spk-kota-liburan", "Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=20) as r:
                 return json.load(r)
-        except Exception:
-            if coba == 2:
+        except Exception as e:
+            if coba == 2 or getattr(e, "code", None) == 404:
                 raise
             time.sleep(5 * (coba + 1))
+
+
+def ambil_daerah(k):
+    """Mencoba kode utama, lalu kode cadangan bila BMKG menjawab 404."""
+    for adm4 in [k["adm4"], *k.get("cadangan", [])]:
+        try:
+            r = ambil(adm4)
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+            time.sleep(JEDA)
+            continue
+        return ringkas(r), r["lokasi"]
+    raise ValueError("semua kode wilayah tidak dikenal BMKG")
+
+
+def jarak_km(k, lokasi):
+    x = (float(lokasi["lon"]) - k["lng"]) * math.cos(math.radians(k["lat"]))
+    return 111.2 * math.hypot(x, float(lokasi["lat"]) - k["lat"])
 
 
 def main():
     kota = json.loads((DATA / "kota.json").read_text(encoding="utf-8"))["kota"]
     berkas = DATA / "cuaca.json"
     lama = json.loads(berkas.read_text(encoding="utf-8")) if berkas.exists() else {"kota": {}}
-    hasil, gagal = {}, []
+    hasil, titik, gagal = {}, {}, []
     for i, k in enumerate(kota):
         mulai = time.monotonic()
         try:
-            hasil[k["kode"]] = ringkas(ambil(k["adm4"]))
+            hasil[k["kode"]], lokasi = ambil_daerah(k)
+            titik[k["kode"]] = lokasi["desa"]
+            if jarak_km(k, lokasi) > 30:
+                print(f"jauh {k['kode']} {k['nama']}: {lokasi['desa']} {jarak_km(k, lokasi):.0f} km dari ibu kota", flush=True)
         except Exception as e:
             gagal.append(k["kode"])
             print(f"gagal {k['kode']} {k['nama']} ({k['adm4']}): {e}", flush=True)
@@ -77,7 +101,8 @@ def main():
     for kode in gagal:
         if kode in lama["kota"]:
             hasil[kode] = lama["kota"][kode]
-    berkas.write_text(json.dumps(dict(diambil=datetime.now(WIB).isoformat(timespec="minutes"), gagal=gagal, kota=hasil),
+            titik[kode] = lama.get("titik", {}).get(kode)
+    berkas.write_text(json.dumps(dict(diambil=datetime.now(WIB).isoformat(timespec="minutes"), gagal=gagal, titik=titik, kota=hasil),
                                  separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"selesai: {len(kota) - len(gagal)} berhasil, {len(gagal)} gagal")
 

@@ -31,7 +31,7 @@ async function ambilJson(nama, wajib = true) {
 
 async function muat() {
   const [kota, garis, atraksi, cuaca] = await Promise.all([ambilJson('kota.json'), ambilJson('peta.json'), ambilJson('atraksi.json'), ambilJson('cuaca.json', false)]);
-  db = { ...kota, garis, contoh: atraksi, cuaca: cuaca?.kota ?? {}, diambil: cuaca?.diambil };
+  db = { ...kota, garis, contoh: atraksi, cuaca: cuaca?.kota ?? {}, titik: cuaca?.titik ?? {}, diambil: cuaca?.diambil };
   perKode = Object.fromEntries(db.kota.map((k) => [k.kode, k]));
   // Tanggal yang bisa dipilih: yang prakiraannya tersedia untuk sedikitnya separuh daerah.
   const hitung = {};
@@ -257,7 +257,7 @@ function keluaran(peta, asal) {
     $('button', tr).setAttribute('aria-expanded', !buka);
     if (buka) { tr.nextElementSibling.remove(); return; }
     const a = urut[tr.dataset.i];
-    const butir = [['Skor suhu (C1)', a.x[0]], ['Skor hujan (C2)', des(a.x[1], 2)], ['Kelembapan (C3)', `${des(a.x[2])}%`], ['Angin (C4)', `${des(a.x[3])} km/jam`], ['D⁺', des(a.dPlus, 5)], ['D⁻', des(a.dMin, 5)], ['Titik prakiraan BMKG', esc(a.kota.desa)]];
+    const butir = [['Skor suhu (C1)', a.x[0]], ['Skor hujan (C2)', des(a.x[1], 2)], ['Kelembapan (C3)', `${des(a.x[2])}%`], ['Angin (C4)', `${des(a.x[3])} km/jam`], ['D⁺', des(a.dPlus, 5)], ['D⁻', des(a.dMin, 5)], ['Titik prakiraan BMKG', esc(db.titik[a.kota.kode] ?? a.kota.desa)]];
     tr.insertAdjacentHTML('afterend', `<tr class="rincian"><td colspan="8"><div>${butir.map(([n, v]) => `<span><small>${n}</small>${v}</span>`).join('')}</div><p style="margin-top:.7rem">${esc(alasan(a, r))}</p></td></tr>`);
   };
   isiTabel();

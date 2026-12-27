@@ -144,6 +144,12 @@ def pilih_adm4(kota, semua):
             lurah = [d for d in di_kec if d[0][9] == "1"]
             calon = (lurah or di_kec)[0]
         k["adm4"], k["desa"] = calon[0], calon[1].replace("''", "'")
+        # Cadangan bila BMKG belum mengenal kode utama: satu kelurahan/desa dari kecamatan lain.
+        per_kec = {}
+        for d in sorted(di_kec, key=lambda x: x[0][9] != "1") + desa:
+            if d[0] != k["adm4"]:
+                per_kec.setdefault(d[0][:8], d[0])
+        k["cadangan"] = list(per_kec.values())[:5]
         k["adm4_cocok"] = mirip(calon[1]) >= .8 or bool(di_kec)
 
 
@@ -270,7 +276,7 @@ def main():
         a, r = atraksi[k["kode"]], rating.get(k["kode"])
         baris.append(dict(kode=k["kode"], nama=k["nama"].replace("Kabupaten ", "Kab. ").replace("Kota Administrasi", "Kota"),
                           provinsi=k["kode"][:2], ibukota=k["ibukota"], lat=round(k["lat"], 4), lng=round(k["lng"], 4),
-                          adm4=k["adm4"], desa=k["desa"], biaya=sbm["tarif"][k["kode"][:2]],
+                          adm4=k["adm4"], desa=k["desa"], cadangan=k["cadangan"], biaya=sbm["tarif"][k["kode"][:2]],
                           atraksi=None if a is None else len(a), rating=float(r["rating"]) if r else None))
     tulis("kota.json", dict(
         provinsi=provinsi, kota=baris,
